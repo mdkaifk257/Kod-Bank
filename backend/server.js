@@ -6,14 +6,19 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const app = express();
-const PORT = 3000;
-const SECRET_KEY = 'your_secret_key_here'; // In production, use environment variable
+const PORT = process.env.PORT || 3000;
+const SECRET_KEY = process.env.SECRET_KEY || 'kodbank_dev_secret_change_in_production';
 
 // Middleware
 app.use(cors({
     origin: function (origin, callback) {
-        // Allow requests from any localhost port (Vite may use 5173, 5174, etc.)
-        if (!origin || /^http:\/\/localhost:\d+$/.test(origin)) {
+        // Allow localhost (development) and any Vercel deployment (production)
+        if (
+            !origin ||
+            /^http:\/\/localhost:\d+$/.test(origin) ||
+            /\.vercel\.app$/.test(origin) ||
+            origin === (process.env.FRONTEND_URL || '')
+        ) {
             callback(null, true);
         } else {
             callback(new Error('Not allowed by CORS'));
@@ -23,6 +28,11 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(cookieParser());
+
+// Health check endpoint (used by Railway)
+app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', message: 'KodBank API is running', timestamp: new Date().toISOString() });
+});
 
 // Registration Route
 app.post('/api/register', async (req, res) => {
@@ -295,4 +305,5 @@ app.post('/api/logout', verifyToken, (req, res) => {
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });
